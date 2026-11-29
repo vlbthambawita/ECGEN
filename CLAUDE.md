@@ -25,7 +25,7 @@ ecgen train configs/experiments/prior_mimic.yaml model.params.vqvae_checkpoint=<
 ecgen train configs/experiments/pulse2pulse_mimic.yaml
 ecgen list                                             # registered families / datasets / callbacks
 ecgen sample <ckpt> -n 16 -o out/ --format csv [--cond field=v1,v2] [--guidance 2] [--steps 50]
-ecgen evaluate out/samples.npy <config.yaml>           # Fréchet / MMD / precision-recall vs real test ECGs
+ecgen evaluate out/samples.npy <config.yaml> [-m fd -m mmd] [--report r.html]  # ECGEN-Eval metrics vs real test ECGs
 python -m ecgen train ...                              # same without the console script
 ./scripts/shell/run_train_*.sh [config] [key=value ...]  # thin wrappers around the runner
 ```
@@ -38,7 +38,7 @@ Training runs on GPU against MIMIC-IV-ECG at a hard-coded cluster path (`data.da
 
 **Where code lives.**
 - **`src/ecgen/` (imported as `ecgen.*`, the published package)** now holds the training stack: `ecgen.families.{vae,vqvae,gan}` (Lightning modules, configs, losses), `ecgen.families.base` (`GenerativeModule`, `Capabilities`), `ecgen.nn` (shared conv blocks), `ecgen.data` (datasets, `ECGDataModule`, collation, lead handling, `FeatureNormalizer`), `ecgen.training.{runner,callbacks}`, `ecgen.registry`, `ecgen.types`, `ecgen.cli`, plus `generate`/`plot`/`f`.
-- **Top-level research code** (not installed): `evaluation/`, `visualization/`, `training/metrics/`, `training/losses/common.py`, `scripts/`. The old root shim packages (`models/`, `data/`, `utils/`, `training/callbacks|trainers`) were removed after the v1.1.0 release; import from `ecgen.*`. `ecgen.models.{vae,pulse2pulse}` is a deprecated alias of `ecgen.families` that warns on import (removal in 2.0) — don't import it from library code. Don't add top-level packages to the wheel — their generic names (`models`, `data`, `utils`) would clash in site-packages.
+- **Top-level research code** (not installed): `evaluation/` (only `benchmark.py`), `visualization/`, `training/metrics/`, `training/losses/common.py`, `scripts/`. The old root shim packages (`models/`, `data/`, `utils/`, `training/callbacks|trainers`) were removed after the v1.1.0 release; import from `ecgen.*`. `ecgen.models.{vae,pulse2pulse}` is a deprecated alias of `ecgen.families` that warns on import (removal in 2.0) — don't import it from library code. Don't add top-level packages to the wheel — their generic names (`models`, `data`, `utils`) would clash in site-packages.
 - **Legacy tuple loaders** `ecgen.data.mimic_dataset.MIMICIVECGDataset` and `ecgen.data.pulse2pulse_mimic` remain for old scripts; new code uses `ecgen.data.datasets.MIMICIVECG`.
 - **`single_file/`:** a self-contained VQ-VAE (both stages) in `train_vqvae_standalone.py`; independent of the package — changes to `ecgen.families.vqvae` are not reflected there and vice versa.
 
@@ -71,7 +71,7 @@ MkDocs Material site in `docs/` (config: `mkdocs.yml`; API pages in `docs/api/` 
 ## Published `ecgen` package
 
 - **Sampling any trained model:** `ecgen.sample(ckpt, n, cond=..., obs=..., guidance=..., steps=..., output_dir=, format=npy|csv|wfdb, derive_12=, plot=)` / `ecgen.load_model(ckpt)` (`src/ecgen/api.py`); checkpoints record `ecgen_family` and `ecgen_data_info` (incl. `scale`). A condition value with a leading dim of `n` (or `n` strings, or `n` ints) is per-sample, otherwise broadcast.
-- **Evaluation:** `ecgen.evaluation` (`measure`, `features`, `metrics`, `classifier`): distribution metrics, HR / label adherence, TSTR, reconstruction, inter-lead correlation error, Einthoven residual, memorisation. `ecgen.data.leads.derive_standard12` completes 8 independent leads to 12.
+- **Evaluation:** real-vs-generated metrics (Fréchet/FED, MMD, precision-recall, fidelity, PSD, HR/HRV, NN distance) and HTML reports come from the external **ECGEN-Eval** package (`ecgen-eval` on PyPI, `import ecgen_eval`, docs https://vajira.info/ECGEN-Eval/, a core dependency) through `ecgen.evaluation.evaluate` / `summarize` (`ecgen/evaluation/suite.py`) and `ecgen evaluate` — don't re-implement such metrics here; add them to ECGEN-Eval. `ecgen.evaluation` (`measure`, `metrics`, `classifier`) keeps only what needs conditions, masks or lead layout: HR / label adherence, TSTR, masked reconstruction, inter-lead correlation error, Einthoven residual, memorisation ratio. Training losses stay in this repo (`ecgen.families.*.losses`, `ecgen.training.losses`). `ecgen.data.leads.derive_standard12` completes 8 independent leads to 12.
 
 - **Generation:** `ecgen.generate(model_path, n_samples, output_dir, ...)` (`src/ecgen/generate.py`) loads a Pulse2Pulse checkpoint and writes one CSV per sample (5000 rows × 8 leads `I, II, V1–V6`), optionally with a plot. Original Pulse2Pulse-repo checkpoints use `Conv1dTrans`/`ppfilter1` keys, which `_remap_state_dict()` rewrites. `hf://<repo_id>/<path>` model paths go through `_resolve_model_path()`, which uses `HF_TOKEN` from the environment or a `.env` in CWD. Use `denorm=6000.0` for models trained on `ECGDataSimple`.
 - **Plots:** `ecgen.plot_ecg` (`src/ecgen/plot.py`) renders an ECG grid sheet as self-contained D3 HTML or SVG (pure Python), or PDF via `cairosvg` (`ecgen[plot]`).

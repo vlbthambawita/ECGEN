@@ -95,7 +95,7 @@ samples = model.sample(n_samples=16, seq_length=5000)
 ECGEN/
 ├── src/ecgen/       # installed package: families/, nn/, data/, training/ (runner, callbacks), cli.py
 ├── training/        # metrics/, losses/common.py
-├── evaluation/      # metrics/, benchmark.py, visualize.py
+├── evaluation/      # benchmark.py (ECG metrics: ECGEN-Eval via ecgen.evaluation)
 ├── visualization/   # ECG plots, latent space, training curves
 ├── scripts/         # shell/ (run_train_*.sh), generate/, evaluate/, data/
 ├── configs/         # dataset/, model/, training/, experiments/

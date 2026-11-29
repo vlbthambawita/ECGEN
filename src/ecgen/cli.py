@@ -3,7 +3,7 @@ Command-line interface:
 
 - ``ecgen train <config.yaml> [key=value ...]``
 - ``ecgen sample <checkpoint> -n 16 -o out --format csv [--cond field=value ...]``
-- ``ecgen evaluate <samples.npy> <config.yaml>``
+- ``ecgen evaluate <samples.npy> <config.yaml> [-m metric ...] [--report out.html]``
 - ``ecgen list``
 """
 
@@ -69,7 +69,7 @@ def _parser() -> argparse.ArgumentParser:
     )
 
     ev = sub.add_parser(
-        "evaluate", help="Compare generated ECGs with real ones (distribution metrics)"
+        "evaluate", help="Compare generated ECGs with real ones (ECGEN-Eval metrics)"
     )
     ev.add_argument("samples", help="generated samples (.npy, [N, C, T])")
     ev.add_argument(
@@ -78,6 +78,24 @@ def _parser() -> argparse.ArgumentParser:
     ev.add_argument("--split", default="test")
     ev.add_argument("-n", type=int, default=256, help="real ECGs to load")
     ev.add_argument("--fs", type=int, help="sampling rate (default: the dataset's)")
+    ev.add_argument(
+        "-m",
+        "--metrics",
+        action="append",
+        metavar="KEY",
+        help="ECGEN-Eval metric key, repeatable (fd, mmd, fed, ...; 'all' = every "
+        "metric but fed). Default: ECGEN-Eval's curated set",
+    )
+    ev.add_argument(
+        "--pairing",
+        default="nn",
+        choices=["nn", "paired", "mean"],
+        help="how waveform metrics match real and generated ECGs",
+    )
+    ev.add_argument("--report", help="also write ECGEN-Eval's HTML report here")
+    ev.add_argument(
+        "--per-lead", action="store_true", help="include per-lead scores in the JSON"
+    )
     return parser
 
 
@@ -145,7 +163,11 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         import numpy as np
 
         from ecgen.data.collate import ECGCollate
-        from ecgen.evaluation import distribution_metrics, inter_lead_correlation_error
+        from ecgen.evaluation import (
+            evaluate,
+            inter_lead_correlation_error,
+            summarize,
+        )
         from ecgen.registry import DATASETS, load_builtins
         from ecgen.utils.io import read_yaml
 
@@ -163,10 +185,22 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             raise SystemExit(
                 f"Shape mismatch: real {real.shape[1:]} vs generated {fake.shape[1:]}"
             )
-        result = distribution_metrics(real, fake, fs=args.fs or ds.fs)
+        fs = args.fs or ds.fs
+        results = evaluate(
+            real,
+            fake,
+            args.metrics,
+            fs=fs,
+            lead_names=ds.lead_names,
+            pairing=args.pairing,
+            report=args.report,
+        )
+        result = {"metrics": summarize(results, per_lead=args.per_lead)}
         result["inter_lead_correlation_error"] = inter_lead_correlation_error(
             real, fake
         )
+        if args.report:
+            result["report"] = str(args.report)
         result.update({"n_real": int(n), "n_generated": int(len(fake))})
         print(json.dumps(result, indent=2))
         return 0

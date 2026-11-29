@@ -18,6 +18,7 @@ dependencies = [
     "wfdb",
     "matplotlib",   # training visualization callbacks
     "tensorboard",  # default training logger
+    "ecgen-eval>=0.9",  # metrics and HTML reports behind ecgen.evaluation.evaluate / `ecgen evaluate`
 ]
 
 [project.scripts]
@@ -28,8 +29,9 @@ hf = ["huggingface_hub>=0.20", "python-dotenv>=1.0"]
 plot = ["cairosvg>=2.5"]
 text = ["transformers>=4.30"]  # pretrained text encoders for report conditioning
 ssm  = ["mamba-ssm>=2.0"]      # the mamba backbone (CUDA)
-eval = ["neurokit2>=0.2"]      # heart_rate(method="neurokit")
-all  = ["huggingface_hub>=0.20", "python-dotenv>=1.0", "cairosvg>=2.5", "transformers>=4.30", "neurokit2>=0.2"]
+eval = ["ecgen-eval[features]>=0.9"]  # neurokit2 + scipy: clinical features, heart_rate(method="neurokit")
+fed  = ["ecgen-eval[fed]>=0.9"]       # Fréchet ECG Distance (foundation-model embeddings)
+all  = ["huggingface_hub>=0.20", "python-dotenv>=1.0", "cairosvg>=2.5", "transformers>=4.30", "ecgen-eval[features]>=0.9"]
 dev = [
     "pytest",
     "black",

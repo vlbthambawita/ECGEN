@@ -96,8 +96,8 @@ The old `training/losses/{vae,vqvae,gan}_losses.py` re-exports were removed in 1
 | `generation.py` | `signal_to_noise_ratio` |
 | `clinical.py` | `wasserstein_distance`, `gradient_penalty_loss` |
 
-Evaluation metrics for generated samples live in the separate `evaluation/` package; see
-[Evaluation metrics](../evaluation/metrics.md).
+Generated samples are evaluated with [ECGEN-Eval](https://vajira.info/ECGEN-Eval/) through
+`ecgen evaluate` / `ecgen.evaluation.evaluate`; see [Evaluation metrics](../evaluation/metrics.md).
 
 ## Monitoring
 

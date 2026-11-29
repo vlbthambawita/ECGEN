@@ -29,7 +29,7 @@ guidance, and training-free inpainting (replace / RePaint).
 ecgen train configs/experiments/diffusion_mimic_conditional.yaml
 ecgen sample runs/diffusion_mimic_conditional/seed_42/checkpoints/last.ckpt -n 16 \
     --cond measurements=800,40,128,170,258,520,60,30,40 --guidance 2 --format csv -o samples/
-ecgen evaluate samples/samples.npy configs/experiments/diffusion_mimic_conditional.yaml
+ecgen evaluate samples/samples.npy configs/experiments/diffusion_mimic_conditional.yaml --report report.html
 ```
 
 The original Pulse2Pulse generator API (`ecgen.generate`) and the plotting
@@ -301,7 +301,7 @@ src/ecgen/
 ├── processes/      — ddpm, rectified_flow
 ├── nn/             — blocks, injection layers (FiLM, AdaGN, AdaLN-Zero, cross-attention), backbones
 ├── training/       — runner, callbacks, EMA
-├── evaluation/     — measurements, distribution / adherence / reconstruction metrics, classifier
+├── evaluation/     — ECGEN-Eval bridge (evaluate), adherence / reconstruction / lead checks, classifier
 ├── generate.py     — legacy Pulse2Pulse generator; plot.py — ECG plots; f/ — HF upload
 └── models/         — deprecated alias of families/ (warns; removed in 2.0)
 ```
@@ -316,7 +316,7 @@ Besides the published `ecgen` package, the repository root holds the research co
 models/         VAE, VQ-VAE + PixelCNN prior, Pulse2Pulse GAN (diffusion/SSM placeholders)
 data/           Dataset implementations (MIMIC-IV-ECG)
 training/       Losses, callbacks, trainers
-evaluation/     Evaluation metrics and benchmarking
+evaluation/     Model benchmarking (params, latency, memory); ECG metrics come from ECGEN-Eval
 visualization/  ECG, latent-space and training-curve plots
 utils/          Config helpers
 configs/        Experiment YAMLs (configs/experiments/*.yaml)

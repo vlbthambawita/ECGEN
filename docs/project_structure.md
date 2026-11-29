@@ -42,9 +42,7 @@ ECGEN/
 │   ├── losses/                     # common.py (mse_loss, l1_loss)
 │   └── metrics/                    # reconstruction.py, generation.py, clinical.py
 ├── evaluation/
-│   ├── metrics/                    # fidelity.py, diversity.py, signal_quality.py
-│   ├── benchmark.py                # ModelBenchmark
-│   └── visualize.py                # plot_evaluation_results, plot_comparison_matrix
+│   └── benchmark.py                # ModelBenchmark (ECG metrics come from ECGEN-Eval)
 ├── visualization/                  # ecg_plots.py, latent_space.py, training_curves.py
 │
 ├── configs/
@@ -77,7 +75,7 @@ ECGEN/
 | `ecgen.training` | The runner (`ecgen train`) and callbacks. See [Training with `ecgen train`](training/runner.md). |
 | `ecgen.registry` | Name → class registries used to build components from YAML. |
 | `training` (root) | Training-time metrics, `losses/common.py`, placeholder trainers. |
-| `evaluation` | Metrics and benchmarking for generated ECGs. See [Evaluation metrics](evaluation/metrics.md). |
+| `evaluation` | `ModelBenchmark` only. Generated ECGs are evaluated with ECGEN-Eval through `ecgen.evaluation`. See [Evaluation metrics](evaluation/metrics.md). |
 | `visualization` | Matplotlib helpers for ECGs, latents and curves. See [Visualization](visualization/guide.md). |
 | `ecgen.utils` | `set_global_seed`, YAML/JSON I/O (`read_yaml`, `write_yaml`, `write_json`), `get_logger`, `collect_run_metadata`, `resolve_config`. |
 

@@ -57,7 +57,7 @@ ECGEN/
 ├── data/datasets/
 ├── models/{vae,gan,diffusion,ssm}/
 ├── training/{callbacks,losses,metrics,trainers}/
-├── evaluation/metrics/
+├── evaluation/                    # benchmark.py; ECG metrics moved to ECGEN-Eval
 ├── visualization/
 ├── utils/
 ├── scripts/{train,generate,evaluate,data,shell}/

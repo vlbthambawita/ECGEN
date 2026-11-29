@@ -20,16 +20,16 @@ from ecgen.cli import parse_cond
 from ecgen.data.datasets import SyntheticECG
 from ecgen.data.leads import INDEPENDENT_8, STANDARD_12, derive_standard12
 from ecgen.evaluation import (
-    distribution_metrics,
+    available_metrics,
     einthoven_residual,
+    evaluate,
     fit_classifier,
-    frechet_distance,
     label_adherence,
     memorization_ratio,
-    mmd_rbf,
     nearest_neighbour_distances,
-    precision_recall,
     reconstruction_metrics,
+    resolve_metrics,
+    summarize,
 )
 from ecgen.training.runner import train
 
@@ -43,26 +43,39 @@ def _synthetic(split: str, n: int, seq: int = 1000) -> tuple[np.ndarray, list]:
 # ---------------------------------------------------------------- metrics
 
 
-def test_distribution_metrics_separate_real_from_noise():
+def test_ecgen_eval_metrics_separate_real_from_noise(tmp_path):
     a, _ = _synthetic("train", 40)
     b, _ = _synthetic("val", 40)
     noise = np.random.default_rng(0).standard_normal(b.shape).astype(np.float32)
-    same, diff = (
-        distribution_metrics(a, b, fs=500),
-        distribution_metrics(a, noise, fs=500),
+    names = [f"L{i}" for i in range(a.shape[1])]
+    keys = ["fd", "mmd", "rmse"]
+    report = tmp_path / "rep" / "report.html"
+    same = summarize(
+        evaluate(torch.as_tensor(a), b, keys, fs=500, lead_names=names, report=report),
+        per_lead=True,
     )
-    assert diff["frechet_distance"] > 10 * same["frechet_distance"]
-    assert diff["mmd"] > same["mmd"]
-    assert same["precision"] > 0.5 and diff["precision"] == 0.0
+    diff = summarize(evaluate(a, noise, keys, fs=500, lead_names=names))
+    assert list(same) == keys and report.stat().st_size > 0
+    assert set(same["fd"]["per_lead"]) == set(names)
+    json.dumps(same)
+    for key in keys:
+        assert not same[key]["higher_is_better"]
+        assert diff[key]["score"] > same[key]["score"]
 
 
-def test_basic_metric_properties():
-    rng = np.random.default_rng(0)
-    f = rng.standard_normal((200, 5))
-    assert frechet_distance(f, f) == pytest.approx(0.0, abs=1e-6)
-    assert abs(mmd_rbf(f[:100], f[100:])) < 0.05
-    pr = precision_recall(f[:100], f[100:], k=3)
-    assert 0.5 < pr["precision"] <= 1 and 0.5 < pr["recall"] <= 1
+def test_ecgen_eval_metric_selection_and_validation():
+    assert {"fd", "mmd", "pr_dist", "fed", "nn_dist"} <= set(available_metrics())
+    assert "fed" not in resolve_metrics(["all"]) and len(resolve_metrics(None)) == 12
+    assert resolve_metrics(["MMD", "mmd", "fd"]) == ["mmd", "fd"]
+    x = np.zeros((4, 3, 100), dtype=np.float32)
+    with pytest.raises(ValueError, match="Unknown metric"):
+        evaluate(x, x, ["nope"])
+    with pytest.raises(ValueError, match="Shape mismatch"):
+        evaluate(x, x[:, :2], ["mmd"])
+    with pytest.raises(ValueError, match="paired"):
+        evaluate(x, x[:2], ["rmse"], pairing="paired")
+    with pytest.raises(ValueError, match="lead names"):
+        evaluate(x, x, ["mmd"], lead_names=["I"])
 
 
 def test_einthoven_and_lead_derivation():
@@ -267,18 +280,20 @@ def test_cli_sample_and_evaluate(tmp_path, capsys):
                 str(tmp_path / "cfg.yaml"),
                 "-n",
                 "8",
+                "-m",
+                "fd",
+                "-m",
+                "mmd",
+                "--report",
+                str(out / "report.html"),
             ]
         )
         == 0
     )
     result = json.loads(capsys.readouterr().out)
-    assert {
-        "frechet_distance",
-        "mmd",
-        "precision",
-        "recall",
-        "inter_lead_correlation_error",
-    } <= set(result)
+    assert set(result["metrics"]) == {"fd", "mmd"}
+    assert "inter_lead_correlation_error" in result
+    assert (out / "report.html").exists()
 
 
 def test_parse_cond():

@@ -17,8 +17,7 @@ import torch.nn as nn
 import torch.nn.functional as F
 from torch import Tensor
 
-from ecgen.evaluation.features import ArrayLike
-from ecgen.evaluation.measure import _as_numpy
+from ecgen.evaluation.measure import ArrayLike, _as_numpy
 
 
 class _Block(nn.Module):

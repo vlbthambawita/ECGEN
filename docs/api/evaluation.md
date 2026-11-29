@@ -1,12 +1,13 @@
 # Evaluation API
 
-Auto-generated from docstrings.
+Auto-generated from docstrings. The metric classes themselves are documented in the
+[ECGEN-Eval API reference](https://vajira.info/ECGEN-Eval/).
 
 ## `ecgen.evaluation`
 
-::: ecgen.evaluation.measure
+::: ecgen.evaluation.suite
 
-::: ecgen.evaluation.features
+::: ecgen.evaluation.measure
 
 ::: ecgen.evaluation.metrics
 
@@ -16,23 +17,6 @@ Auto-generated from docstrings.
 
 ::: ecgen.api
 
-## `evaluation.metrics.signal_quality`
-
-::: evaluation.metrics.signal_quality
-
-## `evaluation.metrics.diversity`
-
-::: evaluation.metrics.diversity
-
-## `evaluation.metrics.fidelity`
-
-::: evaluation.metrics.fidelity
-
 ## `evaluation.benchmark`
 
 ::: evaluation.benchmark
-
-## `evaluation.visualize`
-
-::: evaluation.visualize
-

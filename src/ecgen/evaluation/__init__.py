@@ -1,7 +1,11 @@
 """
-Evaluation of generated ECGs: measurements, distribution metrics, condition
-adherence, reconstruction, lead consistency, memorisation, and a small
-classifier for label adherence and TSTR.
+Evaluation of generated ECGs.
+
+Real-vs-generated metrics (distribution, fidelity, spectral, rhythm, privacy)
+are computed by `ECGEN-Eval <https://vajira.info/ECGEN-Eval/>`_ through
+:func:`evaluate`. This package adds the checks that need the model's
+conditions, masks or lead layout: heart-rate and label adherence, TSTR, masked
+reconstruction, lead consistency and train-set memorisation.
 """
 
 from ecgen.evaluation.classifier import (
@@ -12,39 +16,40 @@ from ecgen.evaluation.classifier import (
     predict,
     tstr,
 )
-from ecgen.evaluation.features import handcrafted_features, module_features
 from ecgen.evaluation.measure import adherence, detect_r_peaks, heart_rate
 from ecgen.evaluation.metrics import (
-    distribution_metrics,
     einthoven_residual,
-    frechet_distance,
     inter_lead_correlation_error,
     memorization_ratio,
-    mmd_rbf,
     nearest_neighbour_distances,
-    precision_recall,
     reconstruction_metrics,
+)
+from ecgen.evaluation.suite import (
+    DEFAULT_METRICS,
+    available_metrics,
+    evaluate,
+    resolve_metrics,
+    summarize,
 )
 
 __all__ = [
+    "DEFAULT_METRICS",
     "ResNet1dClassifier",
     "adherence",
+    "available_metrics",
     "detect_r_peaks",
-    "distribution_metrics",
     "einthoven_residual",
+    "evaluate",
     "fit_classifier",
-    "frechet_distance",
-    "handcrafted_features",
     "heart_rate",
     "inter_lead_correlation_error",
     "label_adherence",
     "label_metrics",
     "memorization_ratio",
-    "mmd_rbf",
-    "module_features",
     "nearest_neighbour_distances",
-    "precision_recall",
     "predict",
     "reconstruction_metrics",
+    "resolve_metrics",
+    "summarize",
     "tstr",
 ]

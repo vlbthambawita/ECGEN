@@ -1,109 +1,19 @@
 """
-Metrics for generated ECGs (plan §8): distribution fidelity and diversity,
-condition adherence, partial-ECG reconstruction, lead consistency, and
-memorisation.
+Checks that depend on ECGEN's lead layout, masks or data splits: lead
+consistency, masked (partial-ECG) reconstruction, and memorisation against the
+training set. Arrays are ``[N, C, T]`` (NumPy or torch).
 
-Arrays are ``[N, C, T]`` (NumPy or torch). Distribution metrics work on feature
-vectors from an extractor (:mod:`ecgen.evaluation.features`).
+Real-vs-generated distribution, fidelity, spectral and rhythm metrics come from
+ECGEN-Eval, see :func:`ecgen.evaluation.evaluate`.
 """
 
 from __future__ import annotations
 
-from typing import Callable, Dict, Optional, Sequence
+from typing import Dict, Sequence
 
 import numpy as np
-from scipy import linalg
 
-from ecgen.evaluation.features import ArrayLike, handcrafted_features
-from ecgen.evaluation.measure import _as_numpy
-
-# ------------------------------------------------------------ distributions
-
-
-def frechet_distance(
-    feats_a: np.ndarray, feats_b: np.ndarray, eps: float = 1e-6
-) -> float:
-    """Fréchet distance between Gaussians fitted to two feature sets (FID-style)."""
-    mu_a, mu_b = feats_a.mean(0), feats_b.mean(0)
-    sa, sb = (
-        np.atleast_2d(np.cov(feats_a, rowvar=False)),
-        np.atleast_2d(np.cov(feats_b, rowvar=False)),
-    )
-    covmean, _ = linalg.sqrtm(sa @ sb, disp=False)
-    if not np.isfinite(covmean).all():
-        off = np.eye(sa.shape[0]) * eps
-        covmean = linalg.sqrtm((sa + off) @ (sb + off))
-    covmean = covmean.real
-    return float(
-        ((mu_a - mu_b) ** 2).sum() + np.trace(sa) + np.trace(sb) - 2 * np.trace(covmean)
-    )
-
-
-def mmd_rbf(
-    feats_a: np.ndarray, feats_b: np.ndarray, bandwidth: Optional[float] = None
-) -> float:
-    """Unbiased squared MMD with an RBF kernel (bandwidth = median heuristic)."""
-    x, y = np.asarray(feats_a, float), np.asarray(feats_b, float)
-    z = np.concatenate([x, y])
-    d2 = ((z[:, None] - z[None]) ** 2).sum(-1)
-    if bandwidth is None:
-        bandwidth = np.sqrt(0.5 * np.median(d2[d2 > 0])) if (d2 > 0).any() else 1.0
-    k = np.exp(-d2 / (2 * bandwidth**2))
-    n, m = len(x), len(y)
-    kxx, kyy, kxy = k[:n, :n], k[n:, n:], k[:n, n:]
-    return float(
-        (kxx.sum() - np.trace(kxx)) / (n * (n - 1))
-        + (kyy.sum() - np.trace(kyy)) / (m * (m - 1))
-        - 2 * kxy.mean()
-    )
-
-
-def precision_recall(
-    real: np.ndarray, fake: np.ndarray, k: int = 3
-) -> Dict[str, float]:
-    """
-    k-NN manifold precision / recall (Kynkäänniemi et al., 2019): precision = share
-    of generated samples inside the real manifold, recall = share of real samples
-    inside the generated manifold.
-    """
-
-    def radii(a: np.ndarray) -> np.ndarray:
-        d = np.sqrt(((a[:, None] - a[None]) ** 2).sum(-1))
-        return np.sort(d, axis=1)[:, min(k, len(a) - 1)]
-
-    def inside(points: np.ndarray, ref: np.ndarray, r: np.ndarray) -> float:
-        d = np.sqrt(((points[:, None] - ref[None]) ** 2).sum(-1))
-        return float((d <= r[None]).any(axis=1).mean())
-
-    return {
-        "precision": inside(fake, real, radii(real)),
-        "recall": inside(real, fake, radii(fake)),
-    }
-
-
-def _standardize(a: np.ndarray, b: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
-    mu, sd = a.mean(0), a.std(0) + 1e-8
-    return (a - mu) / sd, (b - mu) / sd
-
-
-def distribution_metrics(
-    real: ArrayLike,
-    fake: ArrayLike,
-    fs: int = 500,
-    extractor: Optional[Callable[[ArrayLike], np.ndarray]] = None,
-    k: int = 3,
-) -> Dict[str, float]:
-    """
-    Fréchet distance, MMD and precision/recall between real and generated ECGs on
-    (standardized) features; default features: :func:`handcrafted_features`.
-    """
-    extract = extractor or (lambda x: handcrafted_features(x, fs))
-    fr, ff = extract(real), extract(fake)
-    fr, ff = _standardize(fr, ff)
-    out = {"frechet_distance": frechet_distance(fr, ff), "mmd": mmd_rbf(fr, ff)}
-    out.update(precision_recall(fr, ff, k))
-    return out
-
+from ecgen.evaluation.measure import ArrayLike, _as_numpy
 
 # ------------------------------------------------------- lead consistency
 
